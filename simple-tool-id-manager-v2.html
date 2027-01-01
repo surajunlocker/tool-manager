@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tool ID Password Manager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172033;font:15px system-ui,Arial}.wrap{max-width:760px;margin:auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 18px}h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 12px}.tag{background:#e5f7ed;color:#087443;border-radius:20px;padding:6px 10px;font-size:12px;font-weight:700}.card{background:#fff;border:1px solid #e1e6ef;border-radius:14px;padding:15px;margin:12px 0}label{display:block;font-weight:650;font-size:13px;margin:9px 0 5px}input{width:100%;padding:11px;border:1px solid #d2d9e5;border-radius:9px;font:inherit}button{border:0;border-radius:9px;background:#19345b;color:white;padding:10px 13px;font:inherit;font-weight:650}button.light{background:#eaf0f8;color:#203653}button.red{background:#fff0f0;color:#a22}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.item{border:1px solid #e4e8ef;border-radius:12px;padding:12px;margin:9px 0}.top{display:flex;justify-content:space-between;gap:8px;align-items:center}.name{font-weight:750}.meta{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.muted{color:#6b7484;font-size:12px}.toolbar{display:flex;gap:8px;align-items:center}.toolbar input{flex:1}.warn{background:#fff8e7;border:1px solid #f1dfa9;padding:12px;border-radius:10px;font-size:13px;line-height:1.5}.hide{display:none}@media(max-width:520px){.grid{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><main class="wrap">
+<header><div><h1>Tool ID & Password Manager</h1><div class="muted">AMT • UnlockTool • ETC • Other Tools</div></div><span class="tag" id="state">LOCAL SAVE</span></header>
+<div class="warn"><b>ध्यान दें:</b> यह simple version इसी browser/device में data save करता है। Staff के दूसरे फोन पर password बदलने और आपके फोन पर live update के लिए Firebase/cloud setup जरूरी है। इस local version में live sync नहीं होगा।</div>
+<section class="card">
+<h2 id="heading">+ Add Tool Account</h2>
+<input id="key" type="hidden">
+<label>Tool Name</label><input id="tool" placeholder="AMT Tool / UnlockTool / ETC Tool">
+<div class="grid"><div><label>Account ID</label><input id="user" placeholder="Login ID / Email"></div><div><label>Password</label><input id="pass" placeholder="Password"></div></div>
+<label>Note (optional)</label><input id="note" placeholder="Expiry / details">
+<div class="actions"><button id="save">Save Account</button><button class="light" id="clear">Clear</button></div><div class="muted" id="msg"></div>
+</section>
+<section class="card"><div class="toolbar"><input id="search" placeholder="Search AMT, UnlockTool, ID…"><b id="total">0</b></div><div id="list"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let records=[];
+try{records=JSON.parse(localStorage.getItem('toolVaultRecords')||'[]')}catch{}
+const persist=()=>{localStorage.setItem('toolVaultRecords',JSON.stringify(records));render()};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function clear(){['key','tool','user','pass','note'].forEach(x=>$(x).value='');$('heading').textContent='+ Add Tool Account'}
+$('clear').onclick=clear;
+$('save').onclick=()=>{let tool=$('tool').value.trim(),user=$('user').value.trim(),pass=$('pass').value;if(!tool||!user||!pass){$('msg').textContent='Tool Name, ID और Password भरें।';return}let id=$('key').value;let item={id:id||String(Date.now()),tool,user,pass,note:$('note').value.trim(),updated:new Date().toLocaleString()};if(id)records=records.map(x=>x.id===id?item:x);else records.unshift(item);persist();clear();$('msg').textContent='Account saved.'};
+function render(){let q=$('search').value.toLowerCase();let a=records.filter(x=>(x.tool+' '+x.user+' '+x.note).toLowerCase().includes(q));$('total').textContent=a.length+' accounts';$('list').innerHTML=a.map(x=>`<article class="item"><div class="top"><span class="name">${esc(x.tool)}</span><span class="muted">Updated: ${esc(x.updated||'')}</span></div><div class="meta"><b>ID:</b> <span>${esc(x.user)}</span> <button class="light" data-copy="${esc(x.id)}:id">Copy ID</button></div><div class="meta"><b>Password:</b> <span id="pw-${esc(x.id)}">••••••••</span> <button class="light" data-show="${esc(x.id)}">Show</button> <button class="light" data-copy="${esc(x.id)}:pass">Copy Password</button></div><div class="actions"><button data-copyboth="${esc(x.id)}">Copy ID + Password</button></div>${x.note?`<div class="muted">${esc(x.note)}</div>`:''}<div class="actions"><button class="light" data-edit="${esc(x.id)}">Edit</button><button class="red" data-del="${esc(x.id)}">Delete</button></div></article>`).join('')||'<p class="muted">कोई account नहीं मिला।</p>';
+document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{let x=records.find(z=>z.id===b.dataset.show),e=$('pw-'+x.id),v=e.textContent!=='••••••••';e.textContent=v?'••••••••':x.pass;b.textContent=v?'Show':'Hide'});
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{let [id,field]=b.dataset.copy.split(':'),x=records.find(z=>z.id===id);try{await navigator.clipboard.writeText(x[field==='id'?'user':'pass']);b.textContent='Copied!';setTimeout(()=>b.textContent=field==='id'?'Copy ID':'Copy Password',1000)}catch{$('msg').textContent='Copy blocked by browser. Text manually select करें।'}});
+document.querySelectorAll('[data-copyboth]').forEach(b=>b.onclick=async()=>{let x=records.find(z=>z.id===b.dataset.copyboth);try{await navigator.clipboard.writeText('ID: '+x.user+'\\nPassword: '+x.pass);b.textContent='Both Copied!';setTimeout(()=>b.textContent='Copy ID + Password',1200)}catch{$('msg').textContent='Copy blocked by browser. HTTPS या supported browser में खोलें।'}});
+document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{let x=records.find(z=>z.id===b.dataset.edit);$('key').value=x.id;$('tool').value=x.tool;$('user').value=x.user;$('pass').value=x.pass;$('note').value=x.note||'';$('heading').textContent='Edit Tool Account';window.scrollTo({top:0,behavior:'smooth'})});
+document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('यह account delete करें?')){records=records.filter(x=>x.id!==b.dataset.del);persist()}});
+}
+$('search').oninput=render;render();
+</script></body></html>
